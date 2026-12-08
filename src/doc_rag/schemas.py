@@ -1,0 +1,31 @@
+"""Boru hattı aşamaları arasında paylaşılan veri modelleri."""
+
+from typing import Any
+
+from pydantic import BaseModel, Field
+
+
+class DocumentPage(BaseModel):
+    """Bir dokümanın tek sayfası (MD/TXT için dosyanın tamamı)."""
+
+    source: str
+    page: int | None  # PDF için 1-tabanlı, MD/TXT için None
+    content: str
+    metadata: dict[str, Any] = Field(default_factory=dict)
+
+
+class ChunkMetadata(BaseModel):
+    """Chunk'ın kaynağı ve sayfa metni içindeki konumu."""
+
+    source: str
+    page: int | None = None
+    section: str | None = None
+    start_char: int
+    end_char: int
+    chunk_index: int
+
+
+class Chunk(BaseModel):
+    chunk_id: str
+    text: str
+    metadata: ChunkMetadata
