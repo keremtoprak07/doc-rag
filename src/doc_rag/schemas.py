@@ -47,3 +47,29 @@ class SearchResult(BaseModel):
     rank: int  # 1-tabanlı
     retriever: Literal["dense", "bm25", "hybrid"]
     component_scores: dict[str, float] = Field(default_factory=dict)
+
+
+class Citation(BaseModel):
+    """Yanıttaki `[index]` atfının işaret ettiği kaynak."""
+
+    index: int  # 1-tabanlı; `retrieved_chunks[index - 1]` ile eşleşir
+    chunk_id: str
+    source: str
+    page: int | None = None
+    section: str | None = None
+
+
+class CitationVerification(BaseModel):
+    is_valid: bool
+    used_indices: list[int]  # Yanıtta geçen geçerli numaralar (ilk görünüm sırasıyla)
+    invalid_indices: list[int]  # Kaynak aralığı dışındaki numaralar
+    uncited_sentences: list[str]  # Hiç [n] atfı taşımayan cümleler
+    has_sufficient_evidence: bool
+
+
+class GeneratedAnswer(BaseModel):
+    query: str
+    answer: str
+    citations: list[Citation]
+    verification: CitationVerification
+    retrieved_chunks: list[SearchResult]
