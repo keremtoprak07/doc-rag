@@ -73,3 +73,45 @@ class GeneratedAnswer(BaseModel):
     citations: list[Citation]
     verification: CitationVerification
     retrieved_chunks: list[SearchResult]
+
+
+class EvalExample(BaseModel):
+    """Altın veri setindeki bir soru ve beklenen kaynakları."""
+
+    question_id: str
+    question: str
+    expected_sources: list[str]
+    expected_pages: list[int] | None = None
+    reference_answer: str | None = None
+
+
+class RetrievalEvalMetrics(BaseModel):
+    k: int
+    recall_at_k: float
+    mrr: float
+    ndcg_at_k: float
+
+
+class QuestionEvalResult(BaseModel):
+    question_id: str
+    question: str
+    retrieval: RetrievalEvalMetrics
+    citation_valid: bool | None = None
+    citation_precision: float | None = None
+    faithfulness_score: float | None = None
+    answer_relevance_score: float | None = None
+    generated_answer: str | None = None
+
+
+class BenchmarkReport(BaseModel):
+    config_name: str
+    k: int
+    num_questions: int
+    avg_recall_at_k: float
+    avg_mrr: float
+    avg_ndcg_at_k: float
+    citation_valid_rate: float | None = None
+    avg_citation_precision: float | None = None
+    avg_faithfulness: float | None = None
+    avg_answer_relevance: float | None = None
+    per_question: list[QuestionEvalResult]
