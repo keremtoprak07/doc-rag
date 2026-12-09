@@ -55,6 +55,11 @@ def _from_chroma_metadata(raw: dict) -> ChunkMetadata:
     )
 
 
+def check_top_k(top_k: int) -> None:
+    if top_k < 1:
+        raise ValueError(f"top_k en az 1 olmalı: {top_k}")
+
+
 def _chunks_from_result(
     ids: list[str], documents: list[str], metadatas: list[dict]
 ) -> list[Chunk]:
@@ -113,6 +118,30 @@ class ChromaVectorStore:
             key=_sort_key,
         )
 
+    def query(
+        self,
+        query_embedding: list[float],
+        top_k: int = 5,
+        source_filter: str | None = None,
+    ) -> list[tuple[Chunk, float]]:
+        """Cosine benzerliğine (1 - mesafe) göre azalan sırada en iyi `top_k` chunk."""
+        check_top_k(top_k)
+        total = self._collection.count()
+        if total == 0:
+            return []
+        result = self._collection.query(
+            query_embeddings=[query_embedding],
+            n_results=min(top_k, total),
+            where={"source": source_filter} if source_filter is not None else None,
+            include=["documents", "metadatas", "distances"],
+        )
+        chunks = _chunks_from_result(
+            result["ids"][0], result["documents"][0], result["metadatas"][0]
+        )
+        return [
+            (chunk, 1.0 - distance)
+            for chunk, distance in zip(chunks, result["distances"][0])
+        ]
 
 
 class BM25Index:
@@ -161,6 +190,32 @@ class BM25Index:
         self._save(list(remaining.values()))
         self._chunks = remaining
         self._rebuild()
+
+    def query(
+        self,
+        query_text: str,
+        top_k: int = 5,
+        source_filter: str | None = None,
+    ) -> list[tuple[Chunk, float]]:
+        """BM25 skoruna göre azalan sırada en iyi `top_k` chunk.
+
+        Yalnızca sorgudaki en az bir kelimeyi içeren chunk'lar döner. Skor işaretine
+        bakılmaz: çok küçük korpuslarda rank_bm25 eşleşmeler için de 0 veya negatif
+        skor üretebilir.
+        """
+        check_top_k(top_k)
+        query_tokens = set(tokenize_text(query_text))
+        if self._bm25 is None or not query_tokens:
+            return []
+        scores = self._bm25.get_scores(list(query_tokens))
+        matches = [
+            (chunk, float(score))
+            for chunk, tokens, score in zip(self._chunks.values(), self._corpus, scores)
+            if not query_tokens.isdisjoint(tokens)
+            and (source_filter is None or chunk.metadata.source == source_filter)
+        ]
+        matches.sort(key=lambda match: match[1], reverse=True)  # Kararlı sıralama
+        return matches[:top_k]
 
     def _rebuild(self) -> None:
         self._corpus = [tokenize_text(chunk.text) for chunk in self._chunks.values()]

@@ -1,6 +1,6 @@
 """Boru hattı aşamaları arasında paylaşılan veri modelleri."""
 
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -38,3 +38,12 @@ class IndexStats(BaseModel):
     total_vector_count: int
     total_bm25_count: int
 
+
+class SearchResult(BaseModel):
+    """Bir aramadan dönen sıralı sonuç; yüksek `score` daha alakalı demektir."""
+
+    chunk: Chunk
+    score: float  # dense: cosine benzerliği, bm25: BM25 skoru, hybrid: RRF skoru
+    rank: int  # 1-tabanlı
+    retriever: Literal["dense", "bm25", "hybrid"]
+    component_scores: dict[str, float] = Field(default_factory=dict)
