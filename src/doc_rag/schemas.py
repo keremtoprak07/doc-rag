@@ -29,3 +29,12 @@ class Chunk(BaseModel):
     chunk_id: str
     text: str
     metadata: ChunkMetadata
+
+
+class IndexStats(BaseModel):
+    """Bir indeksleme çağrısının sonucu."""
+
+    indexed_chunks: int  # Bu çağrıda yazılan tekil chunk sayısı
+    total_vector_count: int
+    total_bm25_count: int
+
