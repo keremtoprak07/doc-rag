@@ -1,0 +1,38 @@
+[
+  {
+    "question_id": "q1",
+    "question": "Önbellek ve kullanıcı oturumları hangi teknolojide tutulur?",
+    "expected_sources": ["mimari.md"],
+    "reference_answer": "Önbellek ve kullanıcı oturumları Redis 7 üzerinde tutulur."
+  },
+  {
+    "question_id": "q2",
+    "question": "Servisler arası senkron çağrılarda hangi protokol kullanılır ve zaman aşımı kaç saniyedir?",
+    "expected_sources": ["mimari.md"],
+    "reference_answer": "Senkron çağrılar gRPC ile yapılır; zaman aşımı 3 saniyedir."
+  },
+  {
+    "question_id": "q3",
+    "question": "Erişim jetonları ne kadar süre geçerlidir?",
+    "expected_sources": ["guvenlik.md"],
+    "reference_answer": "Erişim jetonları (JWT) 15 dakika geçerlidir."
+  },
+  {
+    "question_id": "q4",
+    "question": "Üretime dağıtım için onay gerekir mi?",
+    "expected_sources": ["dagitim.md"],
+    "reference_answer": "Evet, üretime dağıtım için sürüm yöneticisinin manuel onayı gerekir."
+  },
+  {
+    "question_id": "q5",
+    "question": "Sağlık kontrolü başarısız olursa dağıtıma ne olur?",
+    "expected_sources": ["dagitim.md"],
+    "reference_answer": "Sağlık kontrolü 5 dakika içinde başarılı olmazsa dağıtım otomatik olarak önceki sürüme geri alınır."
+  },
+  {
+    "question_id": "q6_negative",
+    "question": "Şirketin 2025 yılı pazarlama bütçesi ne kadardır?",
+    "expected_sources": [],
+    "reference_answer": null
+  }
+]
