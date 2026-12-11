@@ -28,6 +28,12 @@ SENTENCE_BOUNDARY_PATTERN = re.compile(r"(?<=[.!?…])\s+")
 LIST_MARKER_PATTERN = re.compile(r"^\s*(?:[-*+•]|\d+[.)])\s+")
 
 
+GEMINI_HOST = "generativelanguage.googleapis.com"
+GEMINI_BASE_URL = f"https://{GEMINI_HOST}/v1beta/models"
+VERTEX_HOST = "aiplatform.googleapis.com"
+VERTEX_BASE_URL = f"https://{VERTEX_HOST}/v1/publishers/google/models"
+
+
 class LLMError(RuntimeError):
     """LLM çağrısı başarısız oldu veya anlaşılmaz yanıt döndü."""
 
@@ -39,7 +45,14 @@ class BaseLLMClient(ABC):
 
 
 class OpenAICompatibleLLMClient(BaseLLMClient):
-    """`/chat/completions` uç noktası olan her API ile çalışır (Ollama, OpenAI vb.)."""
+    """`/chat/completions` uç noktası olan her API ile çalışır (Ollama, OpenAI vb.).
+
+    Native Gemini `generateContent` biçimi şu durumlarda kullanılır:
+    - `api_key` "AQ." ile başlıyorsa veya `base_url` "aiplatform.googleapis.com"
+      içeriyorsa: `https://aiplatform.googleapis.com/v1/publishers/google/models/...`
+    - aksi halde `base_url` "generativelanguage.googleapis.com" içeriyorsa:
+      `https://generativelanguage.googleapis.com/v1beta/models/...`
+    """
 
     def __init__(
         self,
@@ -51,12 +64,25 @@ class OpenAICompatibleLLMClient(BaseLLMClient):
         http_client: httpx.Client | None = None,
     ) -> None:
         self.model = model
-        self.url = f"{base_url.rstrip('/')}/chat/completions"
+        self.api_key = api_key
         self.temperature = temperature
-        self._headers = {"Authorization": f"Bearer {api_key}"}
+        use_vertex = api_key.startswith("AQ.") or VERTEX_HOST in base_url
+        self.use_gemini_native = use_vertex or GEMINI_HOST in base_url
+        if self.use_gemini_native:
+            native_base = VERTEX_BASE_URL if use_vertex else GEMINI_BASE_URL
+            self.url = f"{native_base}/{model}:generateContent"
+            self._headers = {
+                "Content-Type": "application/json",
+                "x-goog-api-key": api_key,
+            }
+        else:
+            self.url = f"{base_url.rstrip('/')}/chat/completions"
+            self._headers = {"Authorization": f"Bearer {api_key}"}
         self._client = http_client or httpx.Client(timeout=timeout)
 
     def generate(self, system_prompt: str, user_prompt: str) -> str:
+        if self.use_gemini_native:
+            return self._generate_gemini(system_prompt, user_prompt)
         payload = {
             "model": self.model,
             "temperature": self.temperature,
@@ -73,6 +99,25 @@ class OpenAICompatibleLLMClient(BaseLLMClient):
             raise LLMError(f"LLM isteği başarısız ({self.url}): {error}") from error
         try:
             content = response.json()["choices"][0]["message"]["content"]
+        except (ValueError, KeyError, IndexError, TypeError) as error:
+            raise LLMError(f"Beklenmeyen LLM yanıt biçimi: {response.text[:200]}") from error
+        if not isinstance(content, str):
+            raise LLMError("LLM yanıtında metin içeriği yok")
+        return content
+
+    def _generate_gemini(self, system_prompt: str, user_prompt: str) -> str:
+        payload = {
+            "systemInstruction": {"parts": [{"text": system_prompt}]},
+            "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
+            "generationConfig": {"temperature": self.temperature},
+        }
+        try:
+            response = self._client.post(self.url, json=payload, headers=self._headers)
+            response.raise_for_status()
+        except httpx.HTTPError as error:
+            raise LLMError(f"LLM isteği başarısız ({self.url}): {error}") from error
+        try:
+            content = response.json()["candidates"][0]["content"]["parts"][0]["text"]
         except (ValueError, KeyError, IndexError, TypeError) as error:
             raise LLMError(f"Beklenmeyen LLM yanıt biçimi: {response.text[:200]}") from error
         if not isinstance(content, str):

@@ -262,6 +262,95 @@ def test_client_request_and_response() -> None:
     }
 
 
+GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/model-x:generateContent"
+VERTEX_URL = "https://aiplatform.googleapis.com/v1/publishers/google/models/model-x:generateContent"
+GEMINI_OK = {"candidates": [{"content": {"parts": [{"text": "Gemini yanıtı [1]"}]}}]}
+
+
+def test_aq_api_key_routes_to_vertex_gemini() -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json=GEMINI_OK)
+
+    client = make_client(handler, api_key="AQ.gizli", temperature=0.2)
+
+    assert client.generate("sistem", "kullanıcı") == "Gemini yanıtı [1]"
+    [request] = seen
+    assert str(request.url) == VERTEX_URL
+    assert request.headers["x-goog-api-key"] == "AQ.gizli"
+    assert request.headers["content-type"] == "application/json"
+    assert "authorization" not in request.headers
+    assert json.loads(request.content) == {
+        "systemInstruction": {"parts": [{"text": "sistem"}]},
+        "contents": [{"role": "user", "parts": [{"text": "kullanıcı"}]}],
+        "generationConfig": {"temperature": 0.2},
+    }
+
+
+def test_generativelanguage_host_without_aq_key_keeps_v1beta() -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json=GEMINI_OK)
+
+    client = make_client(
+        handler,
+        base_url="https://generativelanguage.googleapis.com/v1beta/openai",
+        api_key="baska-anahtar",
+    )
+
+    assert client.generate("s", "u") == "Gemini yanıtı [1]"
+    assert str(seen[0].url) == GEMINI_URL
+    assert seen[0].headers["x-goog-api-key"] == "baska-anahtar"
+
+
+def test_aiplatform_base_url_routes_to_vertex() -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json=GEMINI_OK)
+
+    client = make_client(
+        handler, base_url="https://aiplatform.googleapis.com/v1", api_key="baska-anahtar"
+    )
+
+    assert client.generate("s", "u") == "Gemini yanıtı [1]"
+    assert str(seen[0].url) == VERTEX_URL
+    assert seen[0].headers["x-goog-api-key"] == "baska-anahtar"
+
+
+def test_aq_key_wins_over_generativelanguage_host() -> None:
+    client = make_client(
+        lambda request: httpx.Response(200),
+        base_url="https://generativelanguage.googleapis.com/v1beta/openai",
+        api_key="AQ.x",
+    )
+
+    assert client.url == VERTEX_URL
+
+
+@pytest.mark.parametrize("response", [
+    httpx.Response(403, text="yasak"),
+    httpx.Response(200, text="json değil"),
+    httpx.Response(200, json={"candidates": []}),
+    httpx.Response(200, json={"candidates": [{"content": {"parts": [{"text": None}]}}]}),
+])
+def test_gemini_errors_raise_llm_error(response: httpx.Response) -> None:
+    with pytest.raises(LLMError):
+        make_client(lambda request: response, api_key="AQ.x").generate("s", "u")
+
+
+def test_non_google_client_keeps_openai_behavior() -> None:
+    client = make_client(lambda request: httpx.Response(200), api_key="sk-abc")
+
+    assert client.use_gemini_native is False
+    assert client.url.endswith("/chat/completions")
+
+
 @pytest.mark.parametrize("response", [
     httpx.Response(500, text="hata"),
     httpx.Response(200, text="json değil"),
