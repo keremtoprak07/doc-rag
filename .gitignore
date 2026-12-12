@@ -9,5 +9,12 @@ wheels/
 # Virtual environments
 .venv
 
-# RAG indeksi
+# RAG indeksleri
 .rag_index/
+.rag_ollama/
+
+# Ham dokümanlar (PDF'ler depoya girmez); altın veri seti takip edilir
+*.pdf
+data/raw/
+!data/eval/
+!data/eval/golden_qa.json

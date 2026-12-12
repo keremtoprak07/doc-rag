@@ -259,6 +259,19 @@ def test_eval_retrieval_table(index_dir: Path, capsys: pytest.CaptureFixture[str
         assert re.search(r"\| 1\.000 +\|", row)  # Tüm kaynaklar ilk 5 içinde (recall)
 
 
+def test_eval_retrievers_flag_limits_table(
+    index_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    code, out, _ = run(
+        capsys, "eval", "--dataset", str(GOLDEN), "--persist-dir", str(index_dir),
+        "--retrievers", "hybrid", "bm25", "hybrid",
+    )
+
+    assert code == 0
+    assert "| hybrid" in out and "| bm25" in out and "| dense" not in out
+    assert out.count("| hybrid") == 1  # Tekrarlar tekilleştirilir
+
+
 def test_eval_end_to_end_without_network(
     index_dir: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:

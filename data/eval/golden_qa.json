@@ -1,0 +1,140 @@
+[
+  {
+    "question_id": "g1",
+    "question": "Bölümdeki öğrenciler lisans eğitimleri boyunca toplam kaç iş günü staj yapmak zorundadır?",
+    "expected_sources": [
+      "HighlitedInternshipSystemRulebook.pdf"
+    ],
+    "reference_answer": "Toplam 60 iş günü staj yapmak zorundadırlar."
+  },
+  {
+    "question_id": "g2",
+    "question": "Stajın yüzde kaçından fazlasına devam edilmezse staj başarısız sayılır?",
+    "expected_sources": [
+      "HighlitedInternshipSystemRulebook.pdf"
+    ],
+    "reference_answer": "Staj süresinin %20'sinden fazlasına devam edilmezse staj başarısız sayılır."
+  },
+  {
+    "question_id": "g3",
+    "question": "Staj raporu hangi dilde yazılmalıdır?",
+    "expected_sources": [
+      "HighlitedInternshipSystemRulebook.pdf"
+    ],
+    "reference_answer": "Staj raporları İngilizce yazılmalıdır."
+  },
+  {
+    "question_id": "g4",
+    "question": "Staj sonuç belgesi, staj raporu ve rapor değerlendirme belgesi en geç ne zamana kadar teslim edilmelidir?",
+    "expected_sources": [
+      "HighlitedInternshipSystemRulebook.pdf"
+    ],
+    "reference_answer": "Bir sonraki ders döneminin başlamasından en geç 1 ay sonra teslim edilmelidir; geç teslim edilen belgeler kabul edilmez."
+  },
+  {
+    "question_id": "g5",
+    "question": "Teslim edilen staj belgeleri teslimden sonra kaç gün içinde değerlendirilir?",
+    "expected_sources": [
+      "HighlitedInternshipSystemRulebook.pdf"
+    ],
+    "reference_answer": "Belgeler teslim tarihini izleyen 3 gün içinde değerlendirilir."
+  },
+  {
+    "question_id": "g6",
+    "question": "Sigorta için gerekli beyan ve taahhüt belgeleri staj başlangıcından en az kaç gün önce bölüme verilmelidir?",
+    "expected_sources": [
+      "HighlitedInternshipSystemRulebook.pdf"
+    ],
+    "reference_answer": "Gerekli belgeler staj başlangıç tarihinden en az 20 gün önce bölüme teslim edilmelidir."
+  },
+  {
+    "question_id": "g7",
+    "question": "Mühürlü zarf içindeki staj sonuç belgesini öğrenci açabilir mi?",
+    "expected_sources": [
+      "HighlitedInternshipSystemRulebook.pdf"
+    ],
+    "reference_answer": "Hayır, zarf öğrenci tarafından asla açılmamalıdır."
+  },
+  {
+    "question_id": "g8",
+    "question": "Bir staj süresi en az kaç iş günü olan kurumlarda bölünebilir; bundan kısa stajlar kabul edilir mi?",
+    "expected_sources": [
+      "HighlitedInternshipSystemRulebook.pdf"
+    ],
+    "reference_answer": "Staj 20 iş günlük parçalara bölünebilir (üç kurum); 20 iş gününden kısa stajlar bölüm tarafından kabul edilmez."
+  },
+  {
+    "question_id": "g9",
+    "question": "BBM384 laboratuvarında geliştirilmesi beklenen sistemin adı nedir?",
+    "expected_sources": [
+      "BBM384_Experiment_Sheet_2026_Spring_v1.pdf"
+    ],
+    "reference_answer": "Internship Workflow Management System (IWMS)."
+  },
+  {
+    "question_id": "g10",
+    "question": "Yönetici modülünde hangi kural motoru parametreleri yapılandırılır?",
+    "expected_sources": [
+      "BBM384_Experiment_Sheet_2026_Spring_v1.pdf"
+    ],
+    "reference_answer": "Süre kuralları, boşluk (gap) kuralları ve son tarih politikaları yapılandırılır."
+  },
+  {
+    "question_id": "g11",
+    "question": "Yazılım geliştirme faaliyetleri hangi araçla ve hangi akışla yönetilir?",
+    "expected_sources": [
+      "BBM384_Experiment_Sheet_2026_Spring_v1.pdf"
+    ],
+    "reference_answer": "GitLab üzerinden GitHub flow izlenerek yönetilir."
+  },
+  {
+    "question_id": "g12",
+    "question": "IWMS öğrenci modülünde öğrenci, staj raporunun durumunu hangi değerlerle takip eder?",
+    "expected_sources": [
+      "BBM384_Experiment_Sheet_2026_Spring_v1.pdf"
+    ],
+    "reference_answer": "Pending, Approved, Rejected ve Revision Required."
+  },
+  {
+    "question_id": "g13",
+    "question": "BBM204 ilk programlama ödevinde hangi programlama dili ve sürümü kullanılır?",
+    "expected_sources": [
+      "BBM204_26_B_PA1.pdf"
+    ],
+    "reference_answer": "Java (OpenJDK 11)."
+  },
+  {
+    "question_id": "g14",
+    "question": "BBM204 PA1 ödevinin son teslim tarihi nedir?",
+    "expected_sources": [
+      "BBM204_26_B_PA1.pdf"
+    ],
+    "reference_answer": "Cuma, 20.03.2026 saat 23:59:59."
+  },
+  {
+    "question_id": "g15",
+    "question": "Ödevde uygulanması istenen karşılaştırmasız (non-comparison-based) sıralama algoritması hangisidir?",
+    "expected_sources": [
+      "BBM204_26_B_PA1.pdf"
+    ],
+    "reference_answer": "Radix sort."
+  },
+  {
+    "question_id": "g_neg1",
+    "question": "Stajyerlere ödenecek aylık maaş miktarı nedir?",
+    "expected_sources": [],
+    "reference_answer": null
+  },
+  {
+    "question_id": "g_neg2",
+    "question": "IWMS mobil uygulaması hangi Android sürümünü desteklemelidir?",
+    "expected_sources": [],
+    "reference_answer": null
+  },
+  {
+    "question_id": "g_neg3",
+    "question": "Hacettepe Üniversitesi yemekhane öğle yemeği ücreti ne kadardır?",
+    "expected_sources": [],
+    "reference_answer": null
+  }
+]

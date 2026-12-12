@@ -97,6 +97,13 @@ def build_parser() -> argparse.ArgumentParser:
     evaluate.add_argument("--dataset", default="data/eval/golden_qa.json")
     _add_index_options(evaluate)
     evaluate.add_argument("--top-k", type=int, default=5)
+    evaluate.add_argument(
+        "--retrievers",
+        nargs="+",
+        choices=["dense", "bm25", "hybrid"],
+        default=["dense", "bm25", "hybrid"],
+        help="Kıyaslanacak retriever'lar (örn. yalnızca hybrid ile daha kısa --e2e)",
+    )
     _add_embedder_options(evaluate)
     evaluate.add_argument(
         "--e2e",
@@ -253,7 +260,8 @@ def _run_eval(args: argparse.Namespace) -> int:
     if not dataset_path.is_file():
         raise CliError(f"Altın veri seti bulunamadı: {dataset_path}")
     dataset = load_golden_dataset(dataset_path)
-    retrievers = _make_retrievers(_open_index(args))
+    available = _make_retrievers(_open_index(args))
+    retrievers = {name: available[name] for name in dict.fromkeys(args.retrievers)}
 
     if args.e2e:
         with closing(_make_llm(args)) as llm:
