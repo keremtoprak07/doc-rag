@@ -183,6 +183,16 @@ def test_ask_llm_error_returns_one(
     assert "Hata: sunucuya bağlanılamadı" in err
 
 
+def test_llm_timeout_flag_is_passed_to_client() -> None:
+    from doc_rag.cli import _make_llm, build_parser
+
+    default = _make_llm(build_parser().parse_args(["ask", "soru"]))
+    custom = _make_llm(build_parser().parse_args(["ask", "soru", "--llm-timeout", "300"]))
+
+    assert default._client.timeout.read == 60.0
+    assert custom._client.timeout.read == 300.0
+
+
 def test_ask_and_eval_without_index_do_not_create_it(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

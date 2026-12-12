@@ -48,6 +48,12 @@ def _add_llm_options(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--llm-model", default="qwen2.5:7b")
     parser.add_argument("--base-url", default="http://localhost:11434/v1")
     parser.add_argument("--api-key", default="ollama")
+    parser.add_argument(
+        "--llm-timeout",
+        type=float,
+        default=60.0,
+        help="LLM isteği zaman aşımı (sn); CPU'da çalışan yerel modeller için artırın",
+    )
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -128,7 +134,10 @@ def _make_retrievers(indexer: DocumentIndexer) -> dict[str, BaseRetriever]:
 
 def _make_llm(args: argparse.Namespace) -> OpenAICompatibleLLMClient:
     return OpenAICompatibleLLMClient(
-        model=args.llm_model, base_url=args.base_url, api_key=args.api_key
+        model=args.llm_model,
+        base_url=args.base_url,
+        api_key=args.api_key,
+        timeout=args.llm_timeout,
     )
 
 
