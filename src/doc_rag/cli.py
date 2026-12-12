@@ -19,7 +19,7 @@ from doc_rag.evaluation import (
 from doc_rag.generation import LLMError, OpenAICompatibleLLMClient, RAGGenerator
 from doc_rag.indexing import DocumentIndexer
 from doc_rag.ingestion import load_directory
-from doc_rag.schemas import Citation, SearchResult
+from doc_rag.schemas import Citation, IndexStats, SearchResult
 from doc_rag.searching import (
     BaseRetriever,
     BM25Retriever,
@@ -68,6 +68,11 @@ def build_parser() -> argparse.ArgumentParser:
     index.add_argument("--chunker", choices=["section", "recursive"], default="section")
     index.add_argument("--chunk-size", type=int, default=500)
     index.add_argument("--chunk-overlap", type=int, default=80)
+    index.add_argument(
+        "--prune",
+        action="store_true",
+        help="--data-dir içinde artık bulunmayan dosyaları indeksten sil",
+    )
     _add_embedder_options(index)
     index.set_defaults(handler=_run_index)
 
@@ -159,6 +164,15 @@ def _run_index(args: argparse.Namespace) -> int:
 
     indexer = DocumentIndexer(_make_embedder(args), args.persist_dir, args.collection)
     stats = indexer.index_chunks(chunks)
+    pruned = (
+        indexer.prune_missing_sources({page.source for page in pages}) if args.prune else []
+    )
+    if pruned:
+        stats = IndexStats(
+            indexed_chunks=stats.indexed_chunks,
+            total_vector_count=indexer.vector_store.count(),
+            total_bm25_count=indexer.bm25_index.count(),
+        )
 
     embedder = args.embedder if args.embedder == "hash" else f"{args.embedder} ({args.model_name})"
     print(f"Yüklenen sayfa:    {len(pages)}")
@@ -166,6 +180,8 @@ def _run_index(args: argparse.Namespace) -> int:
     print(f"Embedder:          {embedder}")
     print(f"Toplam vektör:     {stats.total_vector_count}")
     print(f"Toplam BM25 kaydı: {stats.total_bm25_count}")
+    if args.prune:
+        print(f"Silinen kaynak:    {', '.join(pruned) if pruned else '-'}")
     return 0
 
 

@@ -85,6 +85,27 @@ def test_index_command(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
     assert again_out == out  # Tekrar indeksleme kayıt sayısını artırmaz
 
 
+def test_index_prune_removes_deleted_files(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    data = tmp_path / "docs"
+    data.mkdir()
+    (data / "a.md").write_text("# A\n\nalfa içerik", encoding="utf-8")
+    (data / "b.md").write_text("# B\n\nbeta içerik", encoding="utf-8")
+    persist = str(tmp_path / "i")
+    args = ["index", "--data-dir", str(data), "--persist-dir", persist]
+    run(capsys, *args)
+    (data / "b.md").unlink()
+
+    kept_code, kept_out, _ = run(capsys, *args)  # --prune yok: b.md indekste kalır
+    code, out, _ = run(capsys, *args, "--prune")
+
+    assert kept_code == code == 0
+    assert "Silinen kaynak" not in kept_out and "Toplam vektör:     2" in kept_out
+    assert "Silinen kaynak:    b.md" in out and "Toplam vektör:     1" in out
+    assert "Silinen kaynak:    -" in run(capsys, *args, "--prune")[1]
+
+
 def test_index_with_recursive_chunker(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     code, out, _ = run(
         capsys, "index", "--data-dir", str(DOCS), "--persist-dir", str(tmp_path / "i"),

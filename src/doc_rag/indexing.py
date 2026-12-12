@@ -110,6 +110,11 @@ class ChromaVectorStore:
     def count(self) -> int:
         return self._collection.count()
 
+    def sources(self) -> set[str]:
+        """İndekste en az bir chunk'ı olan kaynak dosya adları."""
+        result = self._collection.get(include=["metadatas"])
+        return {metadata["source"] for metadata in result["metadatas"]}
+
     def get_all_chunks(self) -> list[Chunk]:
         """Tüm chunk'lar; kaynak, sayfa ve indekse göre sıralı."""
         result = self._collection.get(include=["documents", "metadatas"])
@@ -191,6 +196,9 @@ class BM25Index:
         self._chunks = remaining
         self._rebuild()
 
+    def sources(self) -> set[str]:
+        return {chunk.metadata.source for chunk in self._chunks.values()}
+
     def query(
         self,
         query_text: str,
@@ -266,3 +274,17 @@ class DocumentIndexer:
             total_vector_count=self.vector_store.count(),
             total_bm25_count=self.bm25_index.count(),
         )
+
+    def prune_missing_sources(self, active_sources: set[str]) -> list[str]:
+        """`active_sources` içinde olmayan kaynakları iki indeksten de siler.
+
+        Silinen kaynak adlarını sıralı döndürür. Diskten silinen dosyaların
+        indekste kalmasını önler; `index_chunks` bunu kendiliğinden yapmaz.
+        """
+        stale = sorted(
+            (self.vector_store.sources() | self.bm25_index.sources()) - active_sources
+        )
+        for source in stale:
+            self.vector_store.delete_by_source(source)
+            self.bm25_index.delete_by_source(source)
+        return stale

@@ -333,6 +333,23 @@ def test_indexer_removes_stale_chunks_when_document_shrinks(tmp_path: Path) -> N
             assert [c for c in stored if c.metadata.source == "diger.md"] == other
 
 
+def test_prune_missing_sources_removes_deleted_files(tmp_path: Path) -> None:
+    indexer = DocumentIndexer(HashEmbedder(), tmp_path)
+    indexer.index_chunks([
+        make_chunk("a1", "alfa metin", source="a.md"),
+        make_chunk("b1", "beta metin", source="b.md"),
+        make_chunk("c1", "gama metin", source="c.md"),
+    ])
+
+    removed = indexer.prune_missing_sources({"a.md"})
+
+    assert removed == ["b.md", "c.md"]
+    for stores in (indexer, DocumentIndexer(HashEmbedder(), tmp_path)):
+        assert stores.vector_store.sources() == stores.bm25_index.sources() == {"a.md"}
+        assert (stores.vector_store.count(), stores.bm25_index.count()) == (1, 1)
+    assert indexer.prune_missing_sources({"a.md"}) == []
+
+
 def test_delete_by_source_on_stores(tmp_path: Path) -> None:
     chunks = [
         make_chunk("a", "bir", source="x.md"),
